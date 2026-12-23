@@ -302,3 +302,38 @@ test_that("NAs in signtest, plus Nsigntest (#326)", {
   )
 })
 
+test_that("diff = FALSE hides the difference column in paired (#352)", {
+  expected_no_diff <- c(
+    "|             |    1 (N=4)    |    2 (N=4)    | p value|",
+    "|:------------|:-------------:|:-------------:|-------:|",
+    "|Cat          |               |               |   1.000|",
+    "|-  A         |   2 (50.0%)   |   2 (50.0%)   |        |",
+    "|-  B         |   2 (50.0%)   |   2 (50.0%)   |        |",
+    "|Fac          |               |               |   0.261|",
+    "|-  A         |   2 (50.0%)   |   1 (25.0%)   |        |",
+    "|-  B         |   1 (25.0%)   |   2 (50.0%)   |        |",
+    "|-  C         |   1 (25.0%)   |   1 (25.0%)   |        |",
+    "|Num          |               |               |   0.391|",
+    "|-  Mean (SD) | 2.750 (1.258) | 3.250 (0.957) |        |",
+    "|-  Range     | 1.000 - 4.000 | 2.000 - 4.000 |        |"
+  )
+  p_nodiff <- paired(tp ~ Cat + Fac + Num, data = dat2, id = id, signed.rank.exact = FALSE, diff = FALSE)
+  expect_identical(capture.kable(summary(p_nodiff, text = TRUE)), expected_no_diff)
+  expect_false("Difference" %in% names(as.data.frame(p_nodiff)))
+
+  p_ctrl <- paired(tp ~ Cat + Fac + Num, data = dat2, id = id, signed.rank.exact = FALSE,
+                   control = paired.control(diff = FALSE))
+  expect_identical(capture.kable(summary(p_ctrl, text = TRUE)), expected_no_diff)
+
+  p_diff <- paired(tp ~ Cat + Fac + Num, data = dat2, id = id, signed.rank.exact = FALSE)
+  expect_identical(capture.kable(summary(p_diff, diff = FALSE, text = TRUE)), expected_no_diff)
+  expect_true("Difference" %in% names(as.data.frame(p_nodiff, diff = TRUE)))
+
+  p_lab <- paired(tp ~ Cat + Fac + Num, data = dat2, id = id, signed.rank.exact = FALSE,
+                  stats.labels = list(difference = "Diff"), diff = FALSE)
+  expect_identical(
+    capture.kable(summary(p_lab, stats.labels = list(meansd = "Mean (SD)"), text = TRUE)),
+    expected_no_diff
+  )
+})
+
