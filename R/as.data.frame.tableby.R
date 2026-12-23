@@ -4,7 +4,7 @@ get_tb_strata_part <- function(tbList, sValue, xList, ...)
 }
 
 
-get_tb_part <- function(tbList, xList, yList, sList, sValue, cntrl)
+get_tb_part <- function(tbList, xList, yList, sList, sValue, cntrl, difflab = "Difference")
 {
   statLabs <- cntrl$stats.labels
   f <- function(x, nm, lab = FALSE)
@@ -30,7 +30,9 @@ get_tb_part <- function(tbList, xList, yList, sList, sValue, cntrl)
   {
     if(inherits(x[[1]], "tbstat_multirow")) x[[lv]] else x[lv]
   }
-  for(lvl in names(yList$stats))
+  lvls <- names(yList$stats)
+  if(!is.null(cntrl$diff) && !cntrl$diff) lvls <- lvls[lvls != difflab]
+  for(lvl in lvls)
   {
     out[[lvl]] <- c("", unlist(lapply(tbList$stats, f2, lv = lvl), recursive = FALSE, use.names = FALSE))
   }
@@ -57,10 +59,12 @@ as.data.frame.tableby <- function(x, ..., labelTranslations = NULL, list.ok = FA
 {
   if(!is.null(labelTranslations)) labels(x) <- labelTranslations
 
+  orig.difflab <- if(is.null(x$control$stats.labels$difference)) "Difference" else x$control$stats.labels$difference
   control <- c(list(...), x$control)
-  control <- do.call("tableby.control", control[!duplicated(names(control))])
+  control <- do.call(if(inherits(x, "paired")) "paired.control" else "tableby.control",
+                     control[!duplicated(names(control))])
 
-  out <- lapply(x$tables, as_data_frame_tableby, control = control)
+  out <- lapply(x$tables, as_data_frame_tableby, control = control, difflab = orig.difflab)
 
   if(!list.ok)
   {
@@ -71,11 +75,11 @@ as.data.frame.tableby <- function(x, ..., labelTranslations = NULL, list.ok = FA
 }
 
 
-as_data_frame_tableby <- function(byList, control)
+as_data_frame_tableby <- function(byList, control, difflab = "Difference")
 {
   stopifnot(length(byList$tables) == length(byList$strata$values))
   tabs <- Map(get_tb_strata_part, tbList = byList$tables, sValue = byList$strata$values,
-              MoreArgs = list(yList = byList$y, sList = byList$strata, xList = byList$x, cntrl = control))
+              MoreArgs = list(yList = byList$y, sList = byList$strata, xList = byList$x, cntrl = control, difflab = difflab))
   out <- do.call(rbind_chr, unlist(tabs, recursive = FALSE, use.names = FALSE))
 
   f <- function(elt, whch) if(is.null(elt[[whch]])) control[[whch]] else elt[[whch]]
